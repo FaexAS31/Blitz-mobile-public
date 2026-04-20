@@ -1,0 +1,46 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // ── Canonical paths (shared by mobile + web) ──
+
+    // Profile photos (profile + gallery): authenticated users can read all, write their own
+    match /profile/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024; // 5MB max
+    }
+
+    // Chat images/audio (by uid): authenticated users can read all, write their own
+    match /chat/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024; // 5MB max
+    }
+
+    // Memory photos: authenticated users can read all, write their own
+    match /memories/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024; // 5MB max
+    }
+
+    // Group photos: authenticated users can read all, write any
+    match /groups/{groupId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.resource.size < 5 * 1024 * 1024; // 5MB max
+    }
+
+    // ── Legacy paths (read-only for existing uploads) ──
+
+    // Old mobile profile photos (users/{numericId}/...)
+    match /users/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+    }
+
+    // Old mobile chat media (chats/{chatId}/...)
+    match /chats/{chatId}/{allPaths=**} {
+      allow read: if request.auth != null;
+    }
+  }
+}
